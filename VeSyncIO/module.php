@@ -46,6 +46,9 @@ class VeSyncIO extends IPSModule
 
     private static $semaphoreTM = 5 * 1000;
 
+    // Geräteliste für GetDeviceDetails() zwischenspeichern (mehrere Geräte im selben Intervall teilen sich einen Abruf)
+    private static $deviceListCacheAge = 30;
+
     private $SemaphoreID;
 
     public function __construct(string $InstanceID)
@@ -240,7 +243,7 @@ class VeSyncIO extends IPSModule
             'items'     => $items,
         ];
 
-        $formActions[] = $this->GetInformationFormAction();
+        $formActions[] = $this->GetInformationFormAction(true);
         $formActions[] = $this->GetReferencesFormAction();
 
         return $formActions;
@@ -300,10 +303,26 @@ class VeSyncIO extends IPSModule
         $jaccess_data = @json_decode($this->ReadAttributeString('AccessData'), true);
         $token = $jaccess_data['token'] ?? '';
 
-        $this->SendDebug(__FUNCTION__, 'clear token=' . $token, 0);
+        $this->SendDebug(__FUNCTION__, 'clear token=' . $this->MaskSecrets($token, [$token]), 0);
         $this->WriteAttributeString('AccessData', '');
 
         IPS_SemaphoreLeave($this->SemaphoreID);
+    }
+
+    // Geheimnisse in Debug-Ausgaben ausblenden (Token, Passwort und dessen md5, authorizeCode, bizToken)
+    private function MaskDebug($str)
+    {
+        $secrets = [];
+        $password = $this->ReadPropertyString('password');
+        if ($password != '') {
+            $secrets[] = $password;
+            $secrets[] = md5($password);
+        }
+        $jaccess_data = @json_decode($this->ReadAttributeString('AccessData'), true);
+        if (is_array($jaccess_data) && isset($jaccess_data['token'])) {
+            $secrets[] = $jaccess_data['token'];
+        }
+        return $this->MaskSecrets($str, $secrets);
     }
 
     protected function SendData($data)
@@ -319,12 +338,15 @@ class VeSyncIO extends IPSModule
             return;
         }
 
-        $jdata = json_decode($data, true);
+        $jdata = @json_decode((string) $data, true);
+        if ($jdata == false) {
+            $this->SendDebug(__FUNCTION__, 'invalid data=' . $data, 0);
+            return false;
+        }
         $this->SendDebug(__FUNCTION__, 'data=' . print_r($jdata, true), 0);
 
-        $callerID = $jdata['CallerID'];
+        $callerID = $jdata['CallerID'] ?? 0;
         $this->SendDebug(__FUNCTION__, 'caller=' . $callerID . '(' . IPS_GetName($callerID) . ')', 0);
-        $_IPS['CallerID'] = $callerID;
 
         $ret = '';
         if (isset($jdata['Function'])) {
@@ -333,10 +355,10 @@ class VeSyncIO extends IPSModule
                     $ret = $this->GetDevices();
                     break;
                 case 'GetDeviceDetails':
-                    $ret = $this->GetDeviceDetails($jdata['cid']);
+                    $ret = $this->GetDeviceDetails((string) ($jdata['cid'] ?? ''));
                     break;
                 case 'CallBypassV2':
-                    $ret = $this->CallBypassV2($jdata['cid'], $jdata['configModule'], $jdata['payload']);
+                    $ret = $this->CallBypassV2((string) ($jdata['cid'] ?? ''), (string) ($jdata['configModule'] ?? ''), (string) ($jdata['payload'] ?? ''));
                     break;
                 default:
                     $this->SendDebug(__FUNCTION__, 'unknown function "' . $jdata['Function'] . '"', 0);
@@ -511,9 +533,9 @@ class VeSyncIO extends IPSModule
             '12102000'   => ['TEM_SENOR_ERROR', 'DEVICE_ERROR', 'Temperature sensor error'],
             '12103000'   => ['HUM_SENOR_ERROR', 'DEVICE_ERROR', 'Humidity sensor error'],
             '12101000'   => ['SENSOR_ERROR', 'DEVICE_ERROR', 'Sensor error'],
-            '11005000'   => ['BYPASS_DEVICE_IS_OFF', 'DEVICE_ERROR', 'Device is offDevice is off'],
+            '11005000'   => ['BYPASS_DEVICE_IS_OFF', 'DEVICE_ERROR', 'Device is off'],
         ];
-        if ($code === null || !is_numeric($code)) {
+        if ($code === null || is_numeric($code) == false) {
             $code = -999999999;
         }
         $int = (int) $code;
@@ -533,44 +555,16 @@ class VeSyncIO extends IPSModule
         ];
     }
 
-    private function parse_error(array $response): array
-    {
-        if (array_key_exists('code', $response) && (string) $response['code'] !== '0') {
-            return $this->get_error_info($response['code'], $response['msg'] ?? null);
-        }
-        $found = [];
-        $walk = function ($node) use (&$walk, &$found): void
-        {
-            if (!is_array($node)) {
-                return;
-            }
-            foreach ($node as $k => $v) {
-                if (in_array($k, ['error', 'code', 'error_code', 'errorCode'], true) && is_int($v) && $v !== 0) {
-                    $found[] = [$v, $node['msg'] ?? ($node['result']['msg'] ?? null)];
-                }
-                if (is_array($v)) {
-                    $walk($v);
-                }
-            }
-        };
-        $walk($response);
-        if ($found === []) {
-            return $this->get_error_info(0);
-        }
-        [$c, $m] = end($found);
-        return $this->get_error_info($c, $m);
-    }
-
     private function do_HttpRequest(string $region, string $endpoint, array $postfields): array|false
     {
         $url = ($region === 'EU' ? self::$baseUrl_map['EU'] : self::$baseUrl_map['US']) . $endpoint;
 
-        $headerfiels = [
+        $headerfields = [
             'Content-Type' => 'application/json',
             'Accept'       => 'application/json',
             'User-Agent'   => self::$userAgent,
         ];
-        $header = $this->build_header($headerfiels);
+        $header = $this->build_header($headerfields);
 
         $time_start = microtime(true);
 
@@ -580,8 +574,8 @@ class VeSyncIO extends IPSModule
 
         $postdata = json_encode($postfields, JSON_UNESCAPED_UNICODE);
         if ($postfields != []) {
-            $this->SendDebug(__FUNCTION__, '... postfields=' . print_r($postfields, true), 0);
-            $this->SendDebug(__FUNCTION__, '... postdata=' . $postdata, 0);
+            $this->SendDebug(__FUNCTION__, '... postfields=' . $this->MaskDebug($postfields), 0);
+            $this->SendDebug(__FUNCTION__, '... postdata=' . $this->MaskDebug($postdata), 0);
         }
 
         $curl_opts = [
@@ -607,7 +601,7 @@ class VeSyncIO extends IPSModule
 
         $duration = round(microtime(true) - $time_start, 2);
         $this->SendDebug(__FUNCTION__, ' => errno=' . $cerrno . ', httpcode=' . $httpcode . ', duration=' . $duration . 's', 0);
-        $this->SendDebug(__FUNCTION__, ' => response=' . $response, 0);
+        $this->SendDebug(__FUNCTION__, ' => response=' . $this->MaskDebug($response), 0);
 
         $statuscode = 0;
         $err = '';
@@ -621,8 +615,8 @@ class VeSyncIO extends IPSModule
             $header_size = $curl_info['header_size'];
             $head = substr($response, 0, $header_size);
             $body = substr($response, $header_size);
-            $this->SendDebug(__FUNCTION__, ' => head=' . $head, 0);
-            $this->SendDebug(__FUNCTION__, ' => body=' . $body, 0);
+            $this->SendDebug(__FUNCTION__, ' => head=' . $this->MaskDebug($head), 0);
+            $this->SendDebug(__FUNCTION__, ' => body=' . $this->MaskDebug($body), 0);
 
             if ($httpcode == 401) {
                 $statuscode = self::$IS_UNAUTHORIZED;
@@ -643,20 +637,21 @@ class VeSyncIO extends IPSModule
 
         if ($statuscode == 0) {
             $jbody = @json_decode($body, true);
-            if ($jbody === false) {
+            if (is_array($jbody) == false) {
                 $this->SendDebug(__FUNCTION__, 'json_last_error_msg=' . json_last_error_msg(), 0);
                 $statuscode = self::$IS_INVALIDDATA;
                 $err = 'invalid/malformed data';
+                $jbody = false;
             }
         }
 
-        $info = $this->get_error_info($resp['code'] ?? null);
-        if ($info['type'] === 'TOKEN_ERROR') {
-            $message = $info['message'] . (isset($resp['msg']) ? ' (' . $resp['msg'] . ')' : '');
-            $this->SendDebug(__FUNCTION__, 'token error - ' . $message, 0);
-            // $statuscode = self::$IS_NOLOGIN;
-            // $err = 'token error';
-            $this->WriteAttributeString('AccessData', '');
+        if ($statuscode == 0) {
+            $info = $this->get_error_info($jbody['code'] ?? 0);
+            if ($info['type'] === 'TOKEN_ERROR') {
+                $message = $info['message'] . (isset($jbody['msg']) ? ' (' . $jbody['msg'] . ')' : '');
+                $this->SendDebug(__FUNCTION__, 'token error - ' . $message, 0);
+                $this->WriteAttributeString('AccessData', '');
+            }
         }
 
         $collectApiCallStats = $this->ReadPropertyBoolean('collectApiCallStats');
@@ -707,7 +702,7 @@ class VeSyncIO extends IPSModule
             return false;
         }
         $authCode = $resp['result']['authorizeCode'] ?? null;
-        if (!is_string($authCode) || !isset($resp['result']['accountID'])) {
+        if (is_string($authCode) == false || isset($resp['result']['accountID']) == false) {
             $this->SendDebug(__FUNCTION__, 'Invalid authentication response format', 0);
             $this->MaintainStatus(self::$IS_UNAUTHORIZED);
             return false;
@@ -734,14 +729,14 @@ class VeSyncIO extends IPSModule
             }
 
             $result = $resp['result'] ?? null;
-            if (!is_array($result)) {
+            if (is_array($result) == false) {
                 $this->SendDebug(__FUNCTION__, 'Invalid login response format', 0);
                 $this->MaintainStatus(self::$IS_UNAUTHORIZED);
                 return false;
             }
 
             if (($resp['code'] ?? null) === 0) {
-                if (!isset($result['token'], $result['accountID'], $result['countryCode'])) {
+                if (isset($result['token'], $result['accountID'], $result['countryCode']) == false) {
                     $this->SendDebug(__FUNCTION__, 'Error parsing login response', 0);
                     $this->MaintainStatus(self::$IS_UNAUTHORIZED);
                     return false;
@@ -756,7 +751,7 @@ class VeSyncIO extends IPSModule
 
             $info = $this->get_error_info($resp['code'] ?? null);
             if ($info['type'] === 'CROSS_REGION') {
-                if (!isset($result['countryCode'], $result['currentRegion'], $result['bizToken'])) {
+                if (isset($result['countryCode'], $result['currentRegion'], $result['bizToken']) == false) {
                     $this->SendDebug(__FUNCTION__, 'Error parsing login response', 0);
                     $this->MaintainStatus(self::$IS_UNAUTHORIZED);
                     return false;
@@ -785,20 +780,20 @@ class VeSyncIO extends IPSModule
             return false;
         }
 
-        $this->SendDebug(__FUNCTION__, 'jdata=' . print_r($jdata, true), 0);
-
         $token = $jdata['token'] ?? '';
+        $this->SendDebug(__FUNCTION__, 'jdata=' . $this->MaskSecrets($jdata, [$token]), 0);
+
         $account_id = $jdata['account_id'] ?? '';
         $country_code = $jdata['country_code'] ?? '';
         $current_region = $jdata['current_region'] ?? '';
-        $expireѕ = time() + self::$login_interval;
-        $this->SendDebug(__FUNCTION__, 'new token=' . $token . ', valid until ' . date('d.m.y H:i:s', $expireѕ), 0);
+        $expires = time() + self::$login_interval;
+        $this->SendDebug(__FUNCTION__, 'new token=' . $this->MaskSecrets($token, [$token]) . ', valid until ' . date('d.m.y H:i:s', $expires), 0);
         $jaccess_data = [
             'token'          => $token,
             'account_id'     => $account_id,
             'country_code'   => $country_code,
             'current_region' => $current_region,
-            'expireѕ'        => $expireѕ,
+            'expires'        => $expires,
         ];
         $this->WriteAttributeString('AccessData', json_encode($jaccess_data));
         return $jaccess_data;
@@ -815,13 +810,13 @@ class VeSyncIO extends IPSModule
         if ($access_data != '') {
             $jaccess_data = @json_decode($access_data, true);
             $token = $jaccess_data['token'] ?? '';
-            $expireѕ = $jaccess_data['expireѕ'] ?? 0;
-            if ($expireѕ < time()) {
+            $expires = $jaccess_data['expires'] ?? 0;
+            if ($expires < time()) {
                 $this->SendDebug(__FUNCTION__, 'token expired', 0);
                 $token = '';
             }
             if ($token != '') {
-                $this->SendDebug(__FUNCTION__, 'token=' . $token . ', valid until ' . date('d.m.y H:i:s', $expireѕ), 0);
+                $this->SendDebug(__FUNCTION__, 'token=' . $this->MaskSecrets($token, [$token]) . ', valid until ' . date('d.m.y H:i:s', $expires), 0);
                 IPS_SemaphoreLeave($this->SemaphoreID);
                 return $jaccess_data;
             }
@@ -906,6 +901,7 @@ class VeSyncIO extends IPSModule
 
             $resp = $this->do_HttpRequest($access_data['current_region'], '/cloud/v1/deviceManaged/devices', $postdata);
             if ($resp === false) {
+                IPS_SemaphoreLeave($this->SemaphoreID);
                 return false;
             }
 
@@ -918,6 +914,7 @@ class VeSyncIO extends IPSModule
                         if ($this->GetStatus() == IS_ACTIVE) {
                             $this->MaintainStatus(self::$IS_NOLOGIN);
                         }
+                        IPS_SemaphoreLeave($this->SemaphoreID);
                         return false;
                     }
                     $pageNo--;
@@ -925,13 +922,16 @@ class VeSyncIO extends IPSModule
                 }
                 $this->SendDebug(__FUNCTION__, 'Error receiving response to device list request - ' . $message, 0);
                 $this->MaintainStatus(self::$IS_INVALIDDATA);
+                IPS_SemaphoreLeave($this->SemaphoreID);
                 return false;
             }
 
             $result = $resp['result'] ?? null;
-            if (!is_array($result) || !isset($result['list']) || !is_array($result['list'])) {
+            if (is_array($result) == false || is_array($result['list'] ?? null) == false) {
                 $this->SendDebug(__FUNCTION__, 'Invalid device list response format', 0);
                 $this->MaintainStatus(self::$IS_INVALIDDATA);
+                IPS_SemaphoreLeave($this->SemaphoreID);
+                return false;
             }
 
             foreach ($result['list'] as $dev) {
@@ -952,7 +952,7 @@ class VeSyncIO extends IPSModule
                             $dev['macID'] = $prop['wifiMac'];
                         }
                     }
-                    if (!isset($dev['cid']) || $dev['cid'] === '') {
+                    if (($dev['cid'] ?? '') === '') {
                         $dev['cid'] = $dev['uuid'] ?? $dev['macID'];
                     }
                     $devices[] = $dev;
@@ -965,6 +965,8 @@ class VeSyncIO extends IPSModule
         }
         IPS_SemaphoreLeave($this->SemaphoreID);
 
+        $this->SetBuffer('DeviceListCache', json_encode(['tstamp' => time(), 'devices' => $devices]));
+
         $this->SendDebug(__FUNCTION__, 'devices=' . print_r($devices, true), 0);
         return json_encode($devices);
     }
@@ -972,13 +974,22 @@ class VeSyncIO extends IPSModule
     private function GetDeviceDetails($cid)
     {
         $this->SendDebug(__FUNCTION__, 'cid=' . $cid, 0);
-        $devices = $this->GetDevices();
-        if ($devices == false) {
-            return false;
+        $cache = @json_decode($this->GetBuffer('DeviceListCache'), true);
+        if (is_array($cache) && ($cache['tstamp'] ?? 0) + self::$deviceListCacheAge >= time() && is_array($cache['devices'] ?? null)) {
+            $this->SendDebug(__FUNCTION__, 'device list from cache (' . date('H:i:s', $cache['tstamp']) . ')', 0);
+            $devices = $cache['devices'];
+        } else {
+            $devices = $this->GetDevices();
+            if ($devices == false) {
+                return false;
+            }
+            $devices = @json_decode($devices, true);
+            if (is_array($devices) == false) {
+                return false;
+            }
         }
-        $devices = json_decode($devices, true);
         foreach ($devices as $device) {
-            if ($device['cid'] == $cid) {
+            if (($device['cid'] ?? '') == $cid) {
                 $this->SendDebug(__FUNCTION__, 'device=' . print_r($device, true), 0);
                 return json_encode($device);
             }
@@ -986,48 +997,93 @@ class VeSyncIO extends IPSModule
         return false;
     }
 
-    private function CallBypassV2($cid, $configModule, $payload)
+    private function CallBypassV2(string $cid, string $configModule, string $payload)
     {
-        $this->SendDebug(__FUNCTION__, 'cid=' . $cid . ', configModule=' . $configModule . ', payload=' . print_r($payload, true), 0);
+        $this->SendDebug(__FUNCTION__, 'cid=' . $cid . ', configModule=' . $configModule . ', payload=' . $payload, 0);
+
+        $jpayload = @json_decode($payload, true);
+        if ($jpayload == false) {
+            $this->SendDebug(__FUNCTION__, 'invalid payload', 0);
+            return false;
+        }
+
         $access_data = $this->GetAccessData();
         if ($access_data == false) {
             return false;
         }
 
-        $jpayload = json_decode($payload, true);
-        $postfields = [
-            'acceptLanguage'  => self::$acceptLanguage,
-            'timeZone'        => self::$timeZone,
-            'traceId'         => (string) time(),
-            'method'          => 'bypassV2',
-            'appVersion'      => self::$appVersion,
-            'phoneBrand'      => self::$phoneBrand,
-            'phoneOS'         => self::$phoneOS,
-            'debugMode'       => false,
-            'token'           => $access_data['token'],
-            'accountID'       => $access_data['account_id'],
-            'userCountryCode' => $access_data['country_code'],
-            'method'          => 'bypassV2',
-            'cid'             => $cid,
-            'deviceId'        => $cid,
-            'configModule'    => $configModule,
-            'configModel'     => $configModule,
-            'payload'         => [
-                'method' => $jpayload['method'],
-                'data'   => $jpayload['data'] === [] ? new stdClass() : $jpayload['data'],
-                'source' => $jpayload['source'],
-            ],
-        ];
-
         if (IPS_SemaphoreEnter($this->SemaphoreID, self::$semaphoreTM) == false) {
             $this->SendDebug(__FUNCTION__, 'unable to lock sempahore ' . $this->SemaphoreID, 0);
-            return;
-        }
-        $jdata = $this->do_HttpRequest($access_data['current_region'], '/cloud/v2/deviceManaged/bypassV2', $postfields);
-        IPS_SemaphoreLeave($this->SemaphoreID);
-        if ($jdata == false) {
             return false;
         }
+
+        // bei abgelaufenem Token einmal neu anmelden und wiederholen
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            $postfields = [
+                'acceptLanguage'  => self::$acceptLanguage,
+                'timeZone'        => self::$timeZone,
+                'traceId'         => (string) time(),
+                'appVersion'      => self::$appVersion,
+                'phoneBrand'      => self::$phoneBrand,
+                'phoneOS'         => self::$phoneOS,
+                'debugMode'       => false,
+                'token'           => $access_data['token'],
+                'accountID'       => $access_data['account_id'],
+                'userCountryCode' => $access_data['country_code'],
+                'method'          => 'bypassV2',
+                'cid'             => $cid,
+                'deviceId'        => $cid,
+                'configModule'    => $configModule,
+                'configModel'     => $configModule,
+                'payload'         => [
+                    'method' => $jpayload['method'] ?? '',
+                    'data'   => ($jpayload['data'] ?? []) === [] ? new stdClass() : $jpayload['data'],
+                    'source' => $jpayload['source'] ?? 'APP',
+                ],
+            ];
+
+            $jdata = $this->do_HttpRequest($access_data['current_region'], '/cloud/v2/deviceManaged/bypassV2', $postfields);
+            if ($jdata === false) {
+                break;
+            }
+
+            $info = $this->get_error_info($jdata['code'] ?? null);
+            if ($info['type'] === 'TOKEN_ERROR' && $attempt == 0) {
+                $access_data = $this->fetch_token();
+                if ($access_data == false) {
+                    $jdata = false;
+                    break;
+                }
+                continue;
+            }
+            break;
+        }
+
+        IPS_SemaphoreLeave($this->SemaphoreID);
+
+        if ($jdata === false) {
+            return false;
+        }
+
+        // Fehler der Anfrage (code) bzw. des Gerätes (result.code)
+        $code = (int) ($jdata['code'] ?? -999999999);
+        $msg = $jdata['msg'] ?? null;
+        if ($code == 0) {
+            $code = (int) $this->GetArrayElem($jdata, 'result.code', 0);
+            $msg = $this->GetArrayElem($jdata, 'result.msg', null);
+        }
+        if ($code != 0) {
+            $info = $this->get_error_info($code, is_scalar($msg) ? (string) $msg : null);
+            $this->SendDebug(__FUNCTION__, 'request failed - ' . $info['message'] . ' (code=' . $info['code'] . ', ' . $info['name'] . ')', 0);
+            return false;
+        }
+
+        // Befehle liefern bei Erfolg kein "result.result", nur Abfragen (z. B. getPurifierStatus)
+        // nach einer Änderung am Gerät (set...) ist die zwischengespeicherte Geräteliste veraltet
+        if (str_starts_with((string) ($jpayload['method'] ?? ''), 'set')) {
+            $this->SetBuffer('DeviceListCache', '');
+        }
+
         $result = (array) $this->GetArrayElem($jdata, 'result.result', []);
         $this->SendDebug(__FUNCTION__, 'result=' . print_r($result, true), 0);
         return json_encode($result);

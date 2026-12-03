@@ -6,13 +6,14 @@
 			"__function__": "CheckUpdate",
 			"Adjusting variableprofile 'VeSync.AQLevel'": "Anpassen des Variablenprofils 'VeSync.AQLevel'",
 			"Adjusting variableprofiles 'VeSync.SpeedLevel123', 'VeSync.SpeedLevel1234'": "Anpassen der Variablenprofile 'VeSync.SpeedLevel123', 'VeSync.SpeedLevel1234'",
+			"Adjusting variableprofiles 'VeSync.WorkMode01234', 'VeSync.WorkMode0123', 'VeSync.WorkMode013'":
+				"Anpassen der Variablenprofile 'VeSync.WorkMode01234', 'VeSync.WorkMode0123', 'VeSync.WorkMode013'",
 
 			"__elements__": "",
 			"Disable instance": "Instanz deaktivieren",
 
 			"Basic configuration": "Basis-Konfiguration",
 			"Model": "Modell",
-			"Device id": "Geräte-ID",
 			"cid": "cid",
 			"deviceType": "deviceType",
 			"configModule": "configModule",
@@ -35,7 +36,7 @@
 			"Particulate matter (PM 2.5)": "Feinstaub (PM 2.5)",
 			"Power": "Zustand",
 			"Speed level": "Lüfterstufe",
-			"Wifi signal strenght": "Wifi Signalstärke",
+			"Wifi signal strength": "WLAN-Signalstärke",
 			"Work mode": "Betriebsmodus",
 
 			"__actions__": "",

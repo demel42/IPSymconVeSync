@@ -30,6 +30,7 @@ class VeSyncDevice extends IPSModule
 
         switch ($model) {
             case 'Vital100S':
+            case 'Vital200S':
                 $options['power'] = true;
                 $options['work_mode01234'] = true;
                 $options['speed_level1234'] = true;
@@ -134,7 +135,9 @@ class VeSyncDevice extends IPSModule
         parent::MessageSink($timeStamp, $senderID, $message, $data);
 
         if ($message == IPS_KERNELMESSAGE && $data[0] == KR_READY) {
-            $this->SetUpdateInterval();
+            if ($this->CheckStatus() != self::$STATUS_INVALID) {
+                $this->SetUpdateInterval();
+            }
         }
     }
 
@@ -148,6 +151,10 @@ class VeSyncDevice extends IPSModule
 
         if ($this->version2num($oldInfo) < $this->version2num('1.6')) {
             $r[] = $this->Translate('Adjusting variableprofiles \'VeSync.SpeedLevel123\', \'VeSync.SpeedLevel1234\'');
+        }
+
+        if ($this->version2num($oldInfo) < $this->version2num('1.13')) {
+            $r[] = $this->Translate('Adjusting variableprofiles \'VeSync.WorkMode01234\', \'VeSync.WorkMode0123\', \'VeSync.WorkMode013\'');
         }
 
         return $r;
@@ -168,6 +175,15 @@ class VeSyncDevice extends IPSModule
             }
             if (IPS_VariableProfileExists('VeSync.SpeedLevel1234')) {
                 IPS_DeleteVariableProfile('VeSync.SpeedLevel1234');
+            }
+            $this->InstallVarProfiles(false);
+        }
+
+        if ($this->version2num($oldInfo) < $this->version2num('1.13')) {
+            foreach (['VeSync.WorkMode01234', 'VeSync.WorkMode0123', 'VeSync.WorkMode013'] as $varprof) {
+                if (IPS_VariableProfileExists($varprof)) {
+                    IPS_DeleteVariableProfile($varprof);
+                }
             }
             $this->InstallVarProfiles(false);
         }
@@ -253,7 +269,7 @@ class VeSyncDevice extends IPSModule
         $this->MaintainVariable('AirQualityValue', $this->Translate('Indoor air quality value'), VARIABLETYPE_INTEGER, 'VeSync.AQValue', $vpos++, $options['air_quality_value']);
         $this->MaintainVariable('PM25', $this->Translate('Particulate matter (PM 2.5)'), VARIABLETYPE_INTEGER, 'VeSync.PM25', $vpos++, $options['pm25']);
 
-        $this->MaintainVariable('WifiStrength', $this->Translate('Wifi signal strenght'), VARIABLETYPE_INTEGER, 'VeSync.Wifi', $vpos++, $options['rssi']);
+        $this->MaintainVariable('WifiStrength', $this->Translate('Wifi signal strength'), VARIABLETYPE_INTEGER, 'VeSync.Wifi', $vpos++, $options['rssi']);
 
         $this->MaintainVariable('LastUpdate', $this->Translate('Last update'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
 
@@ -269,7 +285,7 @@ class VeSyncDevice extends IPSModule
 
         $this->MaintainStatus(IS_ACTIVE);
 
-        $this->AdjustActions();
+        $this->AdjustActions($options['power'] ? (bool) $this->GetValue('Power') : true);
 
         if (IPS_GetKernelRunlevel() == KR_READY) {
             $this->SetUpdateInterval();
@@ -394,7 +410,7 @@ class VeSyncDevice extends IPSModule
 
     private function SetUpdateInterval(?int $sec = null)
     {
-        if ($sec == '') {
+        if ($sec === null) {
             $sec = $this->ReadPropertyInteger('update_interval');
         }
         $this->MaintainTimer('UpdateStatus', $sec * 1000);
@@ -435,7 +451,11 @@ class VeSyncDevice extends IPSModule
         ];
         $this->SendDebug(__FUNCTION__, 'SendDataToParent(' . print_r($sdata, true) . ')', 0);
         $data = $this->SendDataToParent(json_encode($sdata));
-        $jdata = json_decode($data, true);
+        $jdata = @json_decode((string) $data, true);
+        if (is_array($jdata) == false) {
+            $this->SendDebug(__FUNCTION__, 'got no valid data', 0);
+            return false;
+        }
         $this->SendDebug(__FUNCTION__, 'jdata=' . print_r($jdata, true), 0);
 
         return $jdata;
@@ -446,6 +466,7 @@ class VeSyncDevice extends IPSModule
         $model = $this->ReadPropertyString('model');
         switch ($model) {
             case 'Vital100S':
+            case 'Vital200S':
             case 'Core200S':
             case 'Core300S':
             case 'Core400S':
@@ -467,6 +488,7 @@ class VeSyncDevice extends IPSModule
         $model = $this->ReadPropertyString('model');
         switch ($model) {
             case 'Vital100S':
+            case 'Vital200S':
             case 'Core200S':
             case 'Core300S':
             case 'Core400S':
@@ -479,7 +501,11 @@ class VeSyncDevice extends IPSModule
                 ];
                 $this->SendDebug(__FUNCTION__, 'SendDataToParent(' . print_r($sdata, true) . ')', 0);
                 $data = $this->SendDataToParent(json_encode($sdata));
-                $jdata = json_decode($data, true);
+                $jdata = @json_decode((string) $data, true);
+                if (is_array($jdata) == false) {
+                    $this->SendDebug(__FUNCTION__, 'got no valid data', 0);
+                    $jdata = false;
+                }
                 $this->SendDebug(__FUNCTION__, 'jdata=' . print_r($jdata, true), 0);
                 break;
             default:
@@ -516,9 +542,14 @@ class VeSyncDevice extends IPSModule
         $this->SendDebug(__FUNCTION__, 'option=' . print_r($options, true), 0);
 
         $jdata = $this->GetDeviceStatus();
+        if ($jdata === false) {
+            $this->SendDebug(__FUNCTION__, 'unable to get device status', 0);
+            return;
+        }
 
         switch ($model) {
             case 'Vital100S':
+            case 'Vital200S':
                 $keywords = [
                     'power'           => 'powerSwitch',
                     'work_mode'       => 'workMode',
@@ -554,6 +585,7 @@ class VeSyncDevice extends IPSModule
             if ($fnd) {
                 $this->SendDebug(__FUNCTION__, '... Power (' . $keywords['power'] . ')=' . $powerSwitch . ' => ' . $this->bool2str($powerSwitch), 0);
                 $this->SaveValue('Power', $powerSwitch, $is_changed);
+                $this->AdjustActions($powerSwitch);
             }
         }
 
@@ -585,7 +617,7 @@ class VeSyncDevice extends IPSModule
         if ($options['light_detection']) {
             $lightDetectionSwitch = $this->GetArrayElem($jdata, $keywords['light_detection'], '', $fnd);
             if ($fnd) {
-                $this->SendDebug(__FUNCTION__, '... SpeedLevel (' . $keywords['light_detection'] . ')=' . $lightDetectionSwitch, 0);
+                $this->SendDebug(__FUNCTION__, '... LightDetection (' . $keywords['light_detection'] . ')=' . $lightDetectionSwitch, 0);
                 $this->SaveValue('LightDetection', $lightDetectionSwitch, $is_changed);
             }
         }
@@ -641,8 +673,6 @@ class VeSyncDevice extends IPSModule
         }
 
         $this->SetValue('LastUpdate', $now);
-
-        $this->AdjustActions();
 
         $this->SetUpdateInterval();
     }
@@ -705,17 +735,57 @@ class VeSyncDevice extends IPSModule
         }
         if ($r) {
             $this->SetValue($ident, $value);
+            if ($ident == 'Power') {
+                $this->AdjustActions((bool) $value);
+            }
         }
     }
 
+    // bei ausgeschaltetem Gerät werden Einstellungen abgelehnt (Display) bzw. quittiert, aber ignoriert (Betriebsart)
     private function CheckAction($func, $verbose)
     {
+        $model = $this->ReadPropertyString('model');
+        $options = $this->model2options($model);
+
+        switch ($func) {
+            case 'SetWorkMode':
+            case 'SetSpeedLevel':
+            case 'SetDisplayMode':
+            case 'SetLightDetection':
+                if ($options['power'] && $this->GetValue('Power') == false) {
+                    if ($verbose) {
+                        $this->SendDebug(__FUNCTION__, $func . ': device is off', 0);
+                    }
+                    return false;
+                }
+                break;
+            default:
+                break;
+        }
+
         return true;
     }
 
-    private function AdjustActions()
+    // Variablen, die bei ausgeschaltetem Gerät nicht änderbar sind, sperren (wie in der VeSync-App)
+    // $mode: Gerät eingeschaltet
+    private function AdjustActions(bool $mode)
     {
+        $model = $this->ReadPropertyString('model');
+        $options = $this->model2options($model);
+
         $chg = false;
+        if ($options['work_mode']) {
+            $chg |= $this->AdjustAction('WorkMode', $mode);
+        }
+        if ($options['speed_level']) {
+            $chg |= $this->AdjustAction('SpeedLevel', $mode);
+        }
+        if ($options['display_mode']) {
+            $chg |= $this->AdjustAction('DisplayMode', $mode);
+        }
+        if ($options['light_detection']) {
+            $chg |= $this->AdjustAction('LightDetection', $mode);
+        }
 
         if ($chg) {
             $this->ReloadForm();
@@ -724,7 +794,7 @@ class VeSyncDevice extends IPSModule
 
     private function SwitchPower(bool $mode)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->CheckAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -735,6 +805,7 @@ class VeSyncDevice extends IPSModule
         $model = $this->ReadPropertyString('model');
         switch ($model) {
             case 'Vital100S':
+            case 'Vital200S':
                 $method = 'setSwitch';
                 $opts = [
                     'data' => [
@@ -762,7 +833,7 @@ class VeSyncDevice extends IPSModule
 
         if ($method != '') {
             $jdata = $this->CallBypassV2($method, $opts);
-            $r = $jdata != json_encode([]);
+            $r = is_array($jdata);
             $this->SendDebug(__FUNCTION__, 'jdata=' . print_r($jdata, true) . ', r=' . $this->bool2str($r), 0);
         }
 
@@ -771,7 +842,12 @@ class VeSyncDevice extends IPSModule
 
     private function SetWorkMode(int $mode)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->CheckAction(__FUNCTION__, true) == false) {
+            return false;
+        }
+
+        if ($this->EncodeWorkMode($mode) == '') {
+            $this->SendDebug(__FUNCTION__, 'invalid mode ' . $mode, 0);
             return false;
         }
 
@@ -782,6 +858,7 @@ class VeSyncDevice extends IPSModule
         $model = $this->ReadPropertyString('model');
         switch ($model) {
             case 'Vital100S':
+            case 'Vital200S':
                 $method = 'setPurifierMode';
                 $opts = [
                     'data' => [
@@ -818,7 +895,7 @@ class VeSyncDevice extends IPSModule
 
         if ($method != '') {
             $jdata = $this->CallBypassV2($method, $opts);
-            $r = $jdata != json_encode([]);
+            $r = is_array($jdata);
             $this->SendDebug(__FUNCTION__, 'jdata=' . print_r($jdata, true) . ', r=' . $this->bool2str($r), 0);
         }
 
@@ -827,7 +904,7 @@ class VeSyncDevice extends IPSModule
 
     private function SetSpeedLevel(int $level)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->CheckAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -838,6 +915,7 @@ class VeSyncDevice extends IPSModule
         $model = $this->ReadPropertyString('model');
         switch ($model) {
             case 'Vital100S':
+            case 'Vital200S':
                 $method = 'setLevel';
                 $opts = [
                     'data' => [
@@ -866,8 +944,8 @@ class VeSyncDevice extends IPSModule
         }
 
         if ($method != '') {
-            $jdata = $this->CallBypassV2('setLevel', $opts);
-            $r = $jdata != json_encode([]);
+            $jdata = $this->CallBypassV2($method, $opts);
+            $r = is_array($jdata);
             if ($r) {
                 $this->SetValue('WorkMode', self::$MODE_FAN_MANUAL);
             }
@@ -879,7 +957,7 @@ class VeSyncDevice extends IPSModule
 
     private function SetDisplayMode(bool $mode)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->CheckAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -890,6 +968,7 @@ class VeSyncDevice extends IPSModule
         $model = $this->ReadPropertyString('model');
         switch ($model) {
             case 'Vital100S':
+            case 'Vital200S':
                 $method = 'setDisplay';
                 $opts = [
                     'data' => [
@@ -915,7 +994,7 @@ class VeSyncDevice extends IPSModule
 
         if ($method != '') {
             $jdata = $this->CallBypassV2($method, $opts);
-            $r = $jdata != json_encode([]);
+            $r = is_array($jdata);
             $this->SendDebug(__FUNCTION__, 'jdata=' . print_r($jdata, true) . ', r=' . $this->bool2str($r), 0);
         }
 
@@ -924,7 +1003,7 @@ class VeSyncDevice extends IPSModule
 
     private function SetLightDetection(bool $mode)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->CheckAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -935,6 +1014,7 @@ class VeSyncDevice extends IPSModule
         $model = $this->ReadPropertyString('model');
         switch ($model) {
             case 'Vital100S':
+            case 'Vital200S':
                 $method = 'setLightDetection';
                 $opts = [
                     'data' => [
@@ -949,7 +1029,7 @@ class VeSyncDevice extends IPSModule
 
         if ($method != '') {
             $jdata = $this->CallBypassV2($method, $opts);
-            $r = $jdata != json_encode([]);
+            $r = is_array($jdata);
             $this->SendDebug(__FUNCTION__, 'jdata=' . print_r($jdata, true) . ', r=' . $this->bool2str($r), 0);
         }
 

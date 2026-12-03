@@ -71,7 +71,6 @@ trait VeSyncLocalLib
         $this->CreateVarProfile('VeSync.Percent', VARIABLETYPE_INTEGER, ' %', 0, 0, 0, 0, '', [], $reInstall);
 
         $associations = [
-            ['Wert' => self::$MODE_FAN_OFF, 'Name' => $this->Translate('Off'), 'Farbe' => -1],
             ['Wert' => self::$MODE_FAN_MANUAL, 'Name' => $this->Translate('Manual'), 'Farbe' => -1],
             ['Wert' => self::$MODE_FAN_AUTO, 'Name' => $this->Translate('Auto'), 'Farbe' => -1],
             ['Wert' => self::$MODE_FAN_SLEEP, 'Name' => $this->Translate('Sleep'), 'Farbe' => -1],
@@ -80,7 +79,6 @@ trait VeSyncLocalLib
         $this->CreateVarProfile('VeSync.WorkMode01234', VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, '', $associations, $reInstall);
 
         $associations = [
-            ['Wert' => self::$MODE_FAN_OFF, 'Name' => $this->Translate('Off'), 'Farbe' => -1],
             ['Wert' => self::$MODE_FAN_MANUAL, 'Name' => $this->Translate('Manual'), 'Farbe' => -1],
             ['Wert' => self::$MODE_FAN_AUTO, 'Name' => $this->Translate('Auto'), 'Farbe' => -1],
             ['Wert' => self::$MODE_FAN_SLEEP, 'Name' => $this->Translate('Sleep'), 'Farbe' => -1],
@@ -88,7 +86,6 @@ trait VeSyncLocalLib
         $this->CreateVarProfile('VeSync.WorkMode0123', VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, '', $associations, $reInstall);
 
         $associations = [
-            ['Wert' => self::$MODE_FAN_OFF, 'Name' => $this->Translate('Off'), 'Farbe' => -1],
             ['Wert' => self::$MODE_FAN_MANUAL, 'Name' => $this->Translate('Manual'), 'Farbe' => -1],
             ['Wert' => self::$MODE_FAN_SLEEP, 'Name' => $this->Translate('Sleep'), 'Farbe' => -1],
         ];
@@ -141,21 +138,20 @@ trait VeSyncLocalLib
             }
         }
 
-        $this->SendDebug(__FUNCTION__, 'unknown model "' . $model . '"', 0);
+        $this->SendDebug(__FUNCTION__, 'unknown deviceType "' . $deviceType . '"', 0);
         return false;
     }
 
     private function EncodeWorkMode(int $mode)
     {
         $map = [
-            self::$MODE_FAN_OFF    => 'off',
             self::$MODE_FAN_MANUAL => 'manual',
             self::$MODE_FAN_AUTO   => 'auto',
             self::$MODE_FAN_SLEEP  => 'sleep',
             self::$MODE_FAN_PET    => 'pet',
         ];
 
-        return isset($map[$mode]) ? $map[$mode] : '';
+        return $map[$mode] ?? '';
     }
 
     private function DecodeWorkMode(string $mode)
@@ -168,6 +164,6 @@ trait VeSyncLocalLib
             'pet'    => self::$MODE_FAN_PET,
         ];
 
-        return isset($map[$mode]) ? $map[$mode] : self::$MODE_FAN_UNKNOWN;
+        return $map[$mode] ?? self::$MODE_FAN_UNKNOWN;
     }
 }

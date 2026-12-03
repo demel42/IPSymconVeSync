@@ -28,7 +28,9 @@ Getestet wurde das Modul bisher mit:
 | levoit     | Luftreiniger   | Vital 100S |
 | levoit     | Luftreiniger   | Core 300S |
 
-Es sollte bei den anderen Luftreinigern von levoit recht einfach sein, diese mit aufzunehmen, bei anderen Geräten, die in VeSync integriet sind, muss eine Anschlussmöglichkeit geprüft werden.
+Unterstützt, aber nicht getestet: Core 200S, Core 400S, Core 600S, Vital 200S.
+
+Es sollte bei den anderen Luftreinigern von levoit recht einfach sein, diese mit aufzunehmen, bei anderen Geräten, die in VeSync integriert sind, muss eine Anschlussmöglichkeit geprüft werden.
 Bei Bedarf bitte an den Autor wenden.
 
 Das Modul basiert unter anderem auf Informationen aus dem Projekt [pyvesync](https://pypi.org/project/pyvesync).
@@ -38,7 +40,7 @@ Das Modul basiert unter anderem auf Informationen aus dem Projekt [pyvesync](htt
 ### a. Installation des Moduls
 
 Im [Module Store](https://www.symcon.de/service/dokumentation/komponenten/verwaltungskonsole/module-store/) ist das Modul unter dem Suchbegriff *VeSync* zu finden.<br>
-Alternativ kann das Modul über [Module Control](https://www.symcon.de/service/dokumentation/modulreferenz/module-control/) unter Angabe der URL `https://github.com/demel42/VeSync.git` installiert werden.
+Alternativ kann das Modul über [Module Control](https://www.symcon.de/service/dokumentation/modulreferenz/module-control/) unter Angabe der URL `https://github.com/demel42/IPSymconVeSync.git` installiert werden.
 
 ### b. Einrichtung in IPS
 
@@ -57,12 +59,16 @@ alle Funktionen sind über _RequestAction_ der jew. Variablen ansteuerbar
 | Instanz deaktivieren   | boolean  | false        | Instanz temporär deaktivieren |
 |                        |          |              | |
 | Zugangsdaten           |          |              | Benutzername und Passwort der VeSync-Cloud |
+|                        |          |              | |
+| API-Aufrufe sammeln    | boolean  | true         | Daten zu den API-Aufrufen in einem Medienobjekt sammeln |
 
 #### Actions
 
 | Bezeichnung    | Beschreibung |
 | :------------- | :----------- |
 | Zugang testen  | Zugang zur VeSync-Cloud testen |
+
+Zugangsdaten (Token, Passwort) werden im Debug maskiert ausgegeben. Im Panel „Information“ lassen sie sich für eine einstellbare Zeit (in Stunden) unmaskiert anzeigen; ein Neustart setzt das zurück.
 
 ### VeSyncConfig
 
@@ -83,6 +89,7 @@ _[1]_: nur bis IPS-Version 7 vorhanden, danach ist eine Einstellmöglichkeit Bes
 | Basis-Konfiguration      |          |              | Basis-Konfiguration, gesetzt durch den Konfigurator |
 |                          |          |              | |
 | Aktualisierungsintervall | integer  | 60           | Abrufintervall in Sekunden |
+| Meldung bei inaktivem Gateway | boolean | true    | Meldung im Log, wenn die I/O-Instanz nicht aktiv ist |
 
 #### Aktionen
 
@@ -104,9 +111,9 @@ VeSync.PM25,
 VeSync.SpeedLevel123,
 VeSync.SpeedLevel1234,
 VeSync.Wifi,
+VeSync.WorkMode013,
 VeSync.WorkMode0123,
 VeSync.WorkMode01234
-VeSync.WorkMode013,
 
 ## 6. Anhang
 
@@ -124,57 +131,6 @@ https://github.com/webdjoe/pyvesync.git
   - `{DEC26699-97AD-BBF3-1764-2E443EC8E1C4}`: an VeSyncIO
   - `{36130503-6A92-BA52-AB31-6D24AFBAA9ED}`: an VeSyncConfig, VeSyncDevice
 
-### Quellen
-
 ## 7. Versions-Historie
 
-- 1.12 @ 09.11.2026 17:20
-  - Fix: Anpassung an geänderte API
-
-- 1.11 @ 11.05.2026 15:02
-  - Fix: Änderung von deprecated php code
-  - update submodule CommonStubs
-
-- 1.10 @ 11.11.2025 07:50
-  - Neu: Core 600S hinzugefügt
-  - update submodule CommonStubs
-
-- 1.9 @ 03.01.2025 14:17
-  - update submodule CommonStubs
-
-- 1.8.1 @ 27.07.2024 17:51
-  - Fix: Übernahme der aktuellen Lüfterstufe ("fanSpeedLevel") vom Core?00S korrigiert
-  - update submodule CommonStubs
-
-- 1.8 @ 08.05.2024 11:21
-  - Fix: Übernahme der aktuellen Lüfterstufe vom Core?00S korrigiert
-
-- 1.7 @ 23.04.2024 08:06
-  - Neu: Core 200S hinzugefügt
-  - Fix: Lüfterstufen des Core300S angepasst
-
-- 1.6 @ 19.04.2024 10:05
-  - Fix: Korrektur der Variablenprofile 'VeSync.SpeedLevel123', 'VeSync.SpeedLevel1234'
-
-- 1.5 @ 18.04.2024 07:29
-  - Neu: Core 400S hinzugefügt
-  - update submodule CommonStubs
-
-- 1.4 @ 07.02.2024 17:46
-  - Fix: Absicherung von Zugriffen auf andere Instanzen in Konfiguratoren
-  - Änderung: Medien-Objekte haben zur eindeutigen Identifizierung jetzt ebenfalls ein Ident
-  - Neu: Schalter, um Daten zu API-Aufrufen zu sammeln
-    Die API-Aufruf-Daten stehen nun in einem Medienobjekt zur Verfügung
-  - update submodule CommonStubs
-
-- 1.3 @ 02.01.2024 11:56
-  - Verbesserung: Umsetzung der numerischen Stufen von "AQLevel" in entsprechenden Text
-
-- 1.2 @ 22.12.2023 10:43
-  - Neu: Core 300S hinzugefügt
-
-- 1.1 @ 09.12.2023 16:40
-  - Fix: ein Gerät, das nicht erreichbar ist (z.B. stromlos), wurde als HTTP-Fehler gewertet
-
-- 1.0 @ 05.12.2023 09:50
-  - Initiale Version
+Siehe [CHANGELOG.md](CHANGELOG.md).
