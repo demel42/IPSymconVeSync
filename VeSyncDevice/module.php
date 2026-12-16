@@ -203,9 +203,7 @@ class VeSyncDevice extends IPSModule
 
         // Variablenprofile nur ohne Darstellungen anlegen; vorhandene bleiben erhalten
         if ($this->UsePresentation() == false) {
-            if ($this->UsePresentation() == false) {
-                $this->InstallVarProfiles(false);
-            }
+            $this->InstallVarProfiles(false);
         }
 
         $this->MaintainReferences();
