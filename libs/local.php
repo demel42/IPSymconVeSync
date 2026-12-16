@@ -54,70 +54,224 @@ trait VeSyncLocalLib
         return $class;
     }
 
+    private function ModuleVarProfile(string $ident)
+    {
+        switch ($ident) {
+            case 'VeSync.OnOff':
+                $associations = [
+                    ['Wert' => false, 'Name' => $this->Translate('Off'), 'Farbe' => -1],
+                    ['Wert' => true, 'Name' => $this->Translate('On'), 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_BOOLEAN,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'VeSync.Wifi':
+                $def = [
+                    'varType'       => VARIABLETYPE_INTEGER,
+                    'suffix'        => ' dBm',
+                    'min'           => 0,
+                    'max'           => 0,
+                    'stepSize'      => 0,
+                    'digits'        => 0,
+                    'icon'          => 'Intensity',
+                    'associations'  => [],
+                    'negativeColor' => false, // dBm ist immer negativ
+                ];
+                break;
+            case 'VeSync.Percent':
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => ' %',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => [],
+                ];
+                break;
+            case 'VeSync.WorkMode01234':
+                $associations = [
+                    ['Wert' => self::$MODE_FAN_MANUAL, 'Name' => $this->Translate('Manual'), 'Farbe' => -1],
+                    ['Wert' => self::$MODE_FAN_AUTO, 'Name' => $this->Translate('Auto'), 'Farbe' => -1],
+                    ['Wert' => self::$MODE_FAN_SLEEP, 'Name' => $this->Translate('Sleep'), 'Farbe' => -1],
+                    ['Wert' => self::$MODE_FAN_PET, 'Name' => $this->Translate('Pet'), 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'VeSync.WorkMode0123':
+                $associations = [
+                    ['Wert' => self::$MODE_FAN_MANUAL, 'Name' => $this->Translate('Manual'), 'Farbe' => -1],
+                    ['Wert' => self::$MODE_FAN_AUTO, 'Name' => $this->Translate('Auto'), 'Farbe' => -1],
+                    ['Wert' => self::$MODE_FAN_SLEEP, 'Name' => $this->Translate('Sleep'), 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'VeSync.WorkMode013':
+                $associations = [
+                    ['Wert' => self::$MODE_FAN_MANUAL, 'Name' => $this->Translate('Manual'), 'Farbe' => -1],
+                    ['Wert' => self::$MODE_FAN_SLEEP, 'Name' => $this->Translate('Sleep'), 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'VeSync.SpeedLevel123':
+                $associations = [
+                    ['Wert' => 1, 'Name' => $this->Translate('Level 1'), 'Farbe' => -1],
+                    ['Wert' => 2, 'Name' => $this->Translate('Level 2'), 'Farbe' => -1],
+                    ['Wert' => 3, 'Name' => $this->Translate('Level 3'), 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'VeSync.SpeedLevel1234':
+                $associations = [
+                    ['Wert' => 1, 'Name' => $this->Translate('Level 1'), 'Farbe' => -1],
+                    ['Wert' => 2, 'Name' => $this->Translate('Level 2'), 'Farbe' => -1],
+                    ['Wert' => 3, 'Name' => $this->Translate('Level 3'), 'Farbe' => -1],
+                    ['Wert' => 4, 'Name' => $this->Translate('Level 4'), 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'VeSync.PM25':
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => ' µg/m³',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Snow',
+                    'associations' => [],
+                ];
+                break;
+            case 'VeSync.AQLevel':
+                $associations = [
+                    ['Wert' => 1, 'Name' => $this->Translate('Very good'), 'Farbe' => 0x228B22],	// PM < 15
+                    ['Wert' => 2, 'Name' => $this->Translate('Good'), 'Farbe' => 0x32CD32],			// PM 16..30
+                    ['Wert' => 3, 'Name' => $this->Translate('Moderate'), 'Farbe' => 0xFFFF00],		// PM 31..50
+                    ['Wert' => 4, 'Name' => $this->Translate('Poor'), 'Farbe' => 0xFFA500],			// PM 51..100
+                    ['Wert' => 5, 'Name' => $this->Translate('Very poor'), 'Farbe' => 0xEE0000],	// PM > 100
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Gauge',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'VeSync.AQValue':
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Gauge',
+                    'associations' => [],
+                ];
+                break;
+            default:
+                $def = false;
+                break;
+        }
+        return $def;
+    }
+
+    private function ModuleVarProfileNames()
+    {
+        return [
+            'VeSync.OnOff',
+            'VeSync.Wifi',
+            'VeSync.Percent',
+            'VeSync.WorkMode01234',
+            'VeSync.WorkMode0123',
+            'VeSync.WorkMode013',
+            'VeSync.SpeedLevel123',
+            'VeSync.SpeedLevel1234',
+            'VeSync.PM25',
+            'VeSync.AQLevel',
+            'VeSync.AQValue',
+        ];
+    }
+
     private function InstallVarProfiles(bool $reInstall = false)
     {
         if ($reInstall) {
             $this->SendDebug(__FUNCTION__, 'reInstall=' . $this->bool2str($reInstall), 0);
         }
 
-        $associations = [
-            ['Wert' => false, 'Name' => $this->Translate('Off'), 'Farbe' => -1],
-            ['Wert' => true, 'Name' => $this->Translate('On'), 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('VeSync.OnOff', VARIABLETYPE_BOOLEAN, '', 0, 0, 0, 0, '', $associations, $reInstall);
+        $idents = $this->ModuleVarProfileNames();
+        foreach ($idents as $ident) {
+            $def = $this->ModuleVarProfile($ident);
+            $this->CreateVarProfile($ident, $def['varType'], $def['suffix'], $def['min'], $def['max'], $def['stepSize'], $def['digits'], $def['icon'], $def['associations'], $reInstall);
+        }
+    }
 
-        $this->CreateVarProfile('VeSync.Wifi', VARIABLETYPE_INTEGER, ' dBm', 0, 0, 0, 0, 'Intensity', [], $reInstall);
-
-        $this->CreateVarProfile('VeSync.Percent', VARIABLETYPE_INTEGER, ' %', 0, 0, 0, 0, '', [], $reInstall);
-
-        $associations = [
-            ['Wert' => self::$MODE_FAN_MANUAL, 'Name' => $this->Translate('Manual'), 'Farbe' => -1],
-            ['Wert' => self::$MODE_FAN_AUTO, 'Name' => $this->Translate('Auto'), 'Farbe' => -1],
-            ['Wert' => self::$MODE_FAN_SLEEP, 'Name' => $this->Translate('Sleep'), 'Farbe' => -1],
-            ['Wert' => self::$MODE_FAN_PET, 'Name' => $this->Translate('Pet'), 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('VeSync.WorkMode01234', VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, '', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' => self::$MODE_FAN_MANUAL, 'Name' => $this->Translate('Manual'), 'Farbe' => -1],
-            ['Wert' => self::$MODE_FAN_AUTO, 'Name' => $this->Translate('Auto'), 'Farbe' => -1],
-            ['Wert' => self::$MODE_FAN_SLEEP, 'Name' => $this->Translate('Sleep'), 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('VeSync.WorkMode0123', VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, '', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' => self::$MODE_FAN_MANUAL, 'Name' => $this->Translate('Manual'), 'Farbe' => -1],
-            ['Wert' => self::$MODE_FAN_SLEEP, 'Name' => $this->Translate('Sleep'), 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('VeSync.WorkMode013', VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, '', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' => 1, 'Name' => $this->Translate('Level 1'), 'Farbe' => -1],
-            ['Wert' => 2, 'Name' => $this->Translate('Level 2'), 'Farbe' => -1],
-            ['Wert' => 3, 'Name' => $this->Translate('Level 3'), 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('VeSync.SpeedLevel123', VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, '', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' => 1, 'Name' => $this->Translate('Level 1'), 'Farbe' => -1],
-            ['Wert' => 2, 'Name' => $this->Translate('Level 2'), 'Farbe' => -1],
-            ['Wert' => 3, 'Name' => $this->Translate('Level 3'), 'Farbe' => -1],
-            ['Wert' => 4, 'Name' => $this->Translate('Level 4'), 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('VeSync.SpeedLevel1234', VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, '', $associations, $reInstall);
-
-        $this->CreateVarProfile('VeSync.PM25', VARIABLETYPE_INTEGER, ' µg/m³', 0, 0, 0, 0, 'Snow', [], $reInstall);
-
-        $associations = [
-            ['Wert' => 1, 'Name' => $this->Translate('Very good'), 'Farbe' => 0x228B22],	// PM < 15
-            ['Wert' => 2, 'Name' => $this->Translate('Good'), 'Farbe' => 0x32CD32],			// PM 16..30
-            ['Wert' => 3, 'Name' => $this->Translate('Moderate'), 'Farbe' => 0xFFFF00],		// PM 31..50
-            ['Wert' => 4, 'Name' => $this->Translate('Poor'), 'Farbe' => 0xFFA500],			// PM 51..100
-            ['Wert' => 5, 'Name' => $this->Translate('Very poor'), 'Farbe' => 0xEE0000],	// PM > 100
-        ];
-        $this->CreateVarProfile('VeSync.AQLevel', VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, 'Gauge', $associations, $reInstall);
-
-        $this->CreateVarProfile('VeSync.AQValue', VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, 'Gauge', [], $reInstall);
+    // Darstellung statt Variablenprofil (aufgerufen von CommonMaintainVariable(), nur wenn Darstellungen gewählt sind)
+    private function ModuleMaintainVariable(string $ident, string $profile, bool $withAction)
+    {
+        $def = $this->ModuleVarProfile($profile);
+        if ($def == false) {
+            return null;
+        }
+        return $this->VarProfile2Presentation($def, $withAction);
     }
 
     private function DeviceType2Model($deviceType)

@@ -34,8 +34,6 @@ class VeSyncConfig extends IPSModule
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
         $this->RegisterAttributeString('DataCache', json_encode([]));
 
-        $this->InstallVarProfiles(false);
-
         $this->ConnectParent('{0E57FA4B-B212-E8E7-715D-4F5BA30C7817}');
     }
 
@@ -254,13 +252,21 @@ class VeSyncConfig extends IPSModule
         if ($this->GetStatus() == self::$IS_UPDATEUNCOMPLETED) {
             $formActions[] = $this->GetCompleteUpdateFormAction();
 
-            $formActions[] = $this->GetInformationFormAction();
+            $formActions[] = $this->GetInformationFormItem();
             $formActions[] = $this->GetReferencesFormAction();
 
             return $formActions;
         }
 
-        $formActions[] = $this->GetInformationFormAction();
+        $formActions[] = [
+            'type'     => 'ExpansionPanel',
+            'caption'  => 'Expert area',
+            'expanded' => false,
+            'items'    => [
+                $this->GetInformationFormItem(),
+            ],
+        ];
+
         $formActions[] = $this->GetReferencesFormAction();
 
         return $formActions;

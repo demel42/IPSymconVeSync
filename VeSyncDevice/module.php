@@ -118,10 +118,10 @@ class VeSyncDevice extends IPSModule
 
         $this->RegisterPropertyInteger('update_interval', 60);
 
+        $this->RegisterPresentationProperty();
+
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
-
-        $this->InstallVarProfiles(false);
 
         $this->ConnectParent('{0E57FA4B-B212-E8E7-715D-4F5BA30C7817}');
 
@@ -166,7 +166,9 @@ class VeSyncDevice extends IPSModule
             if (IPS_VariableProfileExists('VeSync.AQLevel')) {
                 IPS_DeleteVariableProfile('VeSync.AQLevel');
             }
-            $this->InstallVarProfiles(false);
+            if ($this->UsePresentation() == false) {
+                $this->InstallVarProfiles(false);
+            }
         }
 
         if ($this->version2num($oldInfo) < $this->version2num('1.6')) {
@@ -176,7 +178,9 @@ class VeSyncDevice extends IPSModule
             if (IPS_VariableProfileExists('VeSync.SpeedLevel1234')) {
                 IPS_DeleteVariableProfile('VeSync.SpeedLevel1234');
             }
-            $this->InstallVarProfiles(false);
+            if ($this->UsePresentation() == false) {
+                $this->InstallVarProfiles(false);
+            }
         }
 
         if ($this->version2num($oldInfo) < $this->version2num('1.13')) {
@@ -185,7 +189,9 @@ class VeSyncDevice extends IPSModule
                     IPS_DeleteVariableProfile($varprof);
                 }
             }
-            $this->InstallVarProfiles(false);
+            if ($this->UsePresentation() == false) {
+                $this->InstallVarProfiles(false);
+            }
         }
 
         return '';
@@ -194,6 +200,13 @@ class VeSyncDevice extends IPSModule
     public function ApplyChanges()
     {
         parent::ApplyChanges();
+
+        // Variablenprofile nur ohne Darstellungen anlegen; vorhandene bleiben erhalten
+        if ($this->UsePresentation() == false) {
+            if ($this->UsePresentation() == false) {
+                $this->InstallVarProfiles(false);
+            }
+        }
 
         $this->MaintainReferences();
 
@@ -222,7 +235,7 @@ class VeSyncDevice extends IPSModule
 
         $vpos = 1;
 
-        $this->MaintainVariable('Power', $this->Translate('Power'), VARIABLETYPE_BOOLEAN, '~Switch', $vpos++, $options['power']);
+        $this->CommonMaintainVariable('Power', $this->Translate('Power'), VARIABLETYPE_BOOLEAN, '~Switch', $vpos++, $options['power'], $options['power']);
         if ($options['power']) {
             $this->MaintainAction('Power', true);
         }
@@ -236,7 +249,7 @@ class VeSyncDevice extends IPSModule
         } else {
             $varprof = '';
         }
-        $this->MaintainVariable('WorkMode', $this->Translate('Work mode'), VARIABLETYPE_INTEGER, $varprof, $vpos++, $options['work_mode']);
+        $this->CommonMaintainVariable('WorkMode', $this->Translate('Work mode'), VARIABLETYPE_INTEGER, $varprof, $vpos++, $options['work_mode'], $options['work_mode']);
         if ($options['work_mode']) {
             $this->MaintainAction('WorkMode', true);
         }
@@ -248,30 +261,30 @@ class VeSyncDevice extends IPSModule
         } else {
             $varprof = '';
         }
-        $this->MaintainVariable('SpeedLevel', $this->Translate('Speed level'), VARIABLETYPE_INTEGER, $varprof, $vpos++, $options['speed_level']);
+        $this->CommonMaintainVariable('SpeedLevel', $this->Translate('Speed level'), VARIABLETYPE_INTEGER, $varprof, $vpos++, $options['speed_level'], $options['speed_level']);
         if ($options['speed_level']) {
             $this->MaintainAction('SpeedLevel', true);
         }
 
-        $this->MaintainVariable('DisplayMode', $this->Translate('Display'), VARIABLETYPE_BOOLEAN, 'VeSync.OnOff', $vpos++, $options['display_mode']);
+        $this->CommonMaintainVariable('DisplayMode', $this->Translate('Display'), VARIABLETYPE_BOOLEAN, 'VeSync.OnOff', $vpos++, $options['display_mode'], $options['display_mode']);
         if ($options['display_mode']) {
             $this->MaintainAction('DisplayMode', true);
         }
 
-        $this->MaintainVariable('LightDetection', $this->Translate('Detection of ambient light'), VARIABLETYPE_BOOLEAN, 'VeSync.OnOff', $vpos++, $options['light_detection']);
+        $this->CommonMaintainVariable('LightDetection', $this->Translate('Detection of ambient light'), VARIABLETYPE_BOOLEAN, 'VeSync.OnOff', $vpos++, $options['light_detection'], $options['light_detection']);
         if ($options['light_detection']) {
             $this->MaintainAction('LightDetection', true);
         }
 
-        $this->MaintainVariable('FilterLifetime', $this->Translate('Filter lifetime'), VARIABLETYPE_INTEGER, 'VeSync.Percent', $vpos++, $options['filter_lifetime']);
+        $this->CommonMaintainVariable('FilterLifetime', $this->Translate('Filter lifetime'), VARIABLETYPE_INTEGER, 'VeSync.Percent', $vpos++, $options['filter_lifetime'], false);
 
-        $this->MaintainVariable('AirQuality', $this->Translate('Indoor air quality'), VARIABLETYPE_INTEGER, 'VeSync.AQLevel', $vpos++, $options['air_quality']);
-        $this->MaintainVariable('AirQualityValue', $this->Translate('Indoor air quality value'), VARIABLETYPE_INTEGER, 'VeSync.AQValue', $vpos++, $options['air_quality_value']);
-        $this->MaintainVariable('PM25', $this->Translate('Particulate matter (PM 2.5)'), VARIABLETYPE_INTEGER, 'VeSync.PM25', $vpos++, $options['pm25']);
+        $this->CommonMaintainVariable('AirQuality', $this->Translate('Indoor air quality'), VARIABLETYPE_INTEGER, 'VeSync.AQLevel', $vpos++, $options['air_quality'], false);
+        $this->CommonMaintainVariable('AirQualityValue', $this->Translate('Indoor air quality value'), VARIABLETYPE_INTEGER, 'VeSync.AQValue', $vpos++, $options['air_quality_value'], false);
+        $this->CommonMaintainVariable('PM25', $this->Translate('Particulate matter (PM 2.5)'), VARIABLETYPE_INTEGER, 'VeSync.PM25', $vpos++, $options['pm25'], false);
 
-        $this->MaintainVariable('WifiStrength', $this->Translate('Wifi signal strength'), VARIABLETYPE_INTEGER, 'VeSync.Wifi', $vpos++, $options['rssi']);
+        $this->CommonMaintainVariable('WifiStrength', $this->Translate('Wifi signal strength'), VARIABLETYPE_INTEGER, 'VeSync.Wifi', $vpos++, $options['rssi'], false);
 
-        $this->MaintainVariable('LastUpdate', $this->Translate('Last update'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
+        $this->CommonMaintainVariable('LastUpdate', $this->Translate('Last update'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true, false);
 
         $module_disable = $this->ReadPropertyBoolean('module_disable');
         if ($module_disable) {
@@ -354,11 +367,9 @@ class VeSyncDevice extends IPSModule
             'caption' => 'Update interval',
         ];
 
-        $formElements[] = [
-            'type'    => 'CheckBox',
-            'name'    => 'log_no_parent',
-            'caption' => 'Generate message when the gateway is inactive',
-        ];
+        $formElements[] = $this->GetPresentationFormItem();
+
+        $formElements = array_merge($formElements, $this->GetLoggingDebugFormElements());
 
         return $formElements;
     }
@@ -370,7 +381,7 @@ class VeSyncDevice extends IPSModule
         if ($this->GetStatus() == self::$IS_UPDATEUNCOMPLETED) {
             $formActions[] = $this->GetCompleteUpdateFormAction();
 
-            $formActions[] = $this->GetInformationFormAction();
+            $formActions[] = $this->GetInformationFormItem();
             $formActions[] = $this->GetReferencesFormAction();
 
             return $formActions;
@@ -388,6 +399,7 @@ class VeSyncDevice extends IPSModule
             'expanded' => false,
             'items'    => [
                 $this->GetInstallVarProfilesFormItem(),
+                $this->GetInformationFormItem(),
             ],
         ];
 
@@ -402,7 +414,6 @@ class VeSyncDevice extends IPSModule
             ]
         ];
 
-        $formActions[] = $this->GetInformationFormAction();
         $formActions[] = $this->GetReferencesFormAction();
 
         return $formActions;

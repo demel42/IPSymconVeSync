@@ -1,4 +1,4 @@
-[![IPS-Version](https://img.shields.io/badge/Symcon_Version-6.0+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
+[![IPS-Version](https://img.shields.io/badge/Symcon_Version-8.0+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 ![Code](https://img.shields.io/badge/Code-PHP-blue.svg)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
@@ -18,7 +18,7 @@
 
 ## 2. Voraussetzungen
 
-- IP-Symcon ab Version 6.0
+- IP-Symcon ab Version 8.0
 - ein Produkt, das mit der VeSync-Cloud verbunden ist
 
 Getestet wurde das Modul bisher mit:
@@ -60,23 +60,26 @@ alle Funktionen sind über _RequestAction_ der jew. Variablen ansteuerbar
 |                        |          |              | |
 | Zugangsdaten           |          |              | Benutzername und Passwort der VeSync-Cloud |
 |                        |          |              | |
-| API-Aufrufe sammeln    | boolean  | true         | Daten zu den API-Aufrufen in einem Medienobjekt sammeln |
+| API-Aufrufe sammeln    | boolean  | true         | Daten zu den API-Aufrufen in einem Medienobjekt sammeln _[1]_ |
+
+_[1]_: Panel _Protokollierung und Debug_: hier stehen auch die Schaltflächen zum Anzeigen bzw. Löschen der API-Aufruf-Statistik (sofern aktiviert) sowie zum befristeten unmaskierten Anzeigen von Zugangsdaten/Token im Debug (Fehlersuche).
 
 #### Actions
 
 | Bezeichnung    | Beschreibung |
 | :------------- | :----------- |
 | Zugang testen  | Zugang zur VeSync-Cloud testen |
+| Experten-Bereich | Token löschen, Modul-Informationen, Ressourcenverbrauch |
 
-Zugangsdaten (Token, Passwort) werden im Debug maskiert ausgegeben. Im Panel „Information“ lassen sie sich für eine einstellbare Zeit (in Stunden) unmaskiert anzeigen; ein Neustart setzt das zurück.
+Zugangsdaten (Token, Passwort) werden im Debug maskiert ausgegeben. Im Panel „Protokollierung und Debug“ lassen sie sich für eine einstellbare Zeit (in Stunden) unmaskiert anzeigen; ein Neustart setzt das zurück.
 
 ### VeSyncConfig
 
 | Eigenschaft | Typ      | Standardwert | Beschreibung |
 | :---------- | :------  | :----------- | :----------- |
-| Kategorie   | integer  | 0            | Kategorie im Objektbaum, unter dem die Instanzen angelegt werden _[1]_ |
+| Kategorie   | integer  | 0            | Kategorie im Objektbaum, unter dem die Instanzen angelegt werden _[2]_ |
 
-_[1]_: nur bis IPS-Version 7 vorhanden, danach ist eine Einstellmöglichkeit Bestandteil des Standard-Konfigurators
+_[2]_: nur bis IPS-Version 7 vorhanden, danach ist eine Einstellmöglichkeit Bestandteil des Standard-Konfigurators
 
 ### VeSyncDevice
 
@@ -89,17 +92,24 @@ _[1]_: nur bis IPS-Version 7 vorhanden, danach ist eine Einstellmöglichkeit Bes
 | Basis-Konfiguration      |          |              | Basis-Konfiguration, gesetzt durch den Konfigurator |
 |                          |          |              | |
 | Aktualisierungsintervall | integer  | 60           | Abrufintervall in Sekunden |
-| Meldung bei inaktivem Gateway | boolean | true    | Meldung im Log, wenn die I/O-Instanz nicht aktiv ist |
+| Darstellungen statt Variablenprofilen verwenden | boolean | _[3]_ | ab Symcon 9.0 _[3]_ |
+| Meldung bei inaktivem Gateway | boolean | true    | Meldung im Log, wenn die I/O-Instanz nicht aktiv ist (Panel _Protokollierung und Debug_) |
+
+_[3]_: Darstellungen statt Variablenprofilen<br>
+Variablen erhalten statt der Variablenprofile eine Darstellung (ohne Aktion _Wertanzeige_, mit Aktion _Aufzählung_ bzw. _Schalter_), ebenso die Variablen mit Standardprofilen (`~Switch`, `~UnixTimestamp`).
+Bei Darstellungen legt das Modul keine Variablenprofile an; vorhandene bleiben erhalten und lassen sich im Experten-Bereich mit „Nicht mehr benutzte Variablenprofile löschen“ entfernen (nur Profile, die keine Variable mehr verwendet; Verwendung z. B. in Skripten wird nicht geprüft).
+Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile. Eine eigene Darstellung bzw. ein eigenes Profil an einer Variable hat Vorrang.
 
 #### Aktionen
 
 | Bezeichnung         | Beschreibung |
 | :------------------ | :----------- |
 | aktualisiere Status | Geräte-Status abfragen |
+| Experten-Bereich    | Variablenprofile erneut einrichten bzw. nicht mehr benutzte löschen, Modul-Informationen, Ressourcenverbrauch |
 
 ### Variablenprofile
 
-Es werden folgende Variablenprofile angelegt:
+Es werden folgende Variablenprofile angelegt (nur ohne Darstellungen, s. _[3]_):
 * Boolean<br>
 VeSync.OnOff
 
