@@ -1,16 +1,22 @@
 # Versions-Historie
 
-- 1.14 @ 16.12.2026 15:19
+- 1.14 @ 18.12.2026 15:00
   - Neu: optional Darstellungen statt Variablenprofilen (ab Symcon 9.0; Voreinstellung bei neuen Instanzen); bei Darstellungen werden keine Variablenprofile mehr angelegt, nicht mehr benutzte lassen sich im Experten-Bereich löschen
   - Änderung: Konfigurationsformular: Panel „Protokollierung und Debug“ (API-Aufrufe sammeln, Meldung bei inaktivem Gateway, Zugangsdaten unmaskiert anzeigen), Modul-Informationen und Ressourcenverbrauch im Experten-Bereich, Version in der Kopfzeile
   - Änderung: Variablenprofile werden nur noch von der Geräte-Instanz und erst beim Übernehmen der Konfiguration angelegt
   - Änderung: Mindestversion Symcon 8.0
   - interne Änderungen
+  - Änderung: Voreinstellung „Darstellungen statt Variablenprofilen“ jetzt über `Migrate()`: bestehende Instanzen behalten beim Update verlässlich die Variablenprofile, neue Instanzen erhalten Darstellungen
   - update submodule CommonStubs
     - Darstellungen statt Variablenprofilen
     - Formular: Panel „Protokollierung und Debug“, Modul-Informationen als Dialog und auch im Debug
     - Darstellungen: negative Werte in roter Schrift, Wertanzeige mit Abstufung der Einheit
     - Darstellungen: bei abgeschaltetem Gerät (ohne Aktion) Wertanzeige mit Text statt Aufzählung
+    - Prüfung von Werten gegen die Profil-Definition auch ohne angelegtes Variablenprofil
+    - Darstellungen: Hilfsfunktion für eine Dauer mit Abstufung der Zeiteinheit
+    - Darstellungen: bei Einheit dBm keine rote Schrift für negative Werte
+    - Darstellungen: Hilfsfunktion für eine Datenrate mit Abstufung der Einheit
+    - bestehende Instanzen behalten beim Update die Variablenprofile (über `Migrate()`)
 
 - 1.13 @ 03.12.2026 10:08
   - Fix: Befehle (Ein/Aus, Betriebsart, Lüfterstufe, Display, Lichterkennung) wurden immer als erfolgreich gewertet und die Variable gesetzt, auch wenn der Befehl fehlschlug; jetzt wird die Antwort der Cloud bzw. des Gerätes ausgewertet
