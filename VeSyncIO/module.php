@@ -5,7 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../libs/common.php';
 require_once __DIR__ . '/../libs/local.php';
 
-class VeSyncIO extends IPSModule
+class VeSyncIO extends IPSModuleStrict
 {
     use VeSync\StubsCommonLib;
     use VeSyncLocalLib;
@@ -51,7 +51,7 @@ class VeSyncIO extends IPSModule
 
     private $SemaphoreID;
 
-    public function __construct(string $InstanceID)
+    public function __construct(int $InstanceID)
     {
         parent::__construct($InstanceID);
 
@@ -64,7 +64,7 @@ class VeSyncIO extends IPSModule
         $this->CommonDestruct();
     }
 
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
 
@@ -86,7 +86,7 @@ class VeSyncIO extends IPSModule
         $this->RegisterMessage(0, IPS_KERNELMESSAGE);
     }
 
-    public function MessageSink($timestamp, $senderID, $message, $data)
+    public function MessageSink(int $timestamp, int $senderID, int $message, array $data): void
     {
         parent::MessageSink($timestamp, $senderID, $message, $data);
 
@@ -94,7 +94,7 @@ class VeSyncIO extends IPSModule
         }
     }
 
-    private function CheckModuleConfiguration()
+    private function CheckModuleConfiguration(): array
     {
         $r = [];
 
@@ -120,12 +120,12 @@ class VeSyncIO extends IPSModule
         return $r;
     }
 
-    private function CompleteModuleUpdate(array $oldInfo, array $newInfo)
+    private function CompleteModuleUpdate(array $oldInfo, array $newInfo): string
     {
         return '';
     }
 
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
@@ -253,7 +253,7 @@ class VeSyncIO extends IPSModule
         return $r;
     }
 
-    public function RequestAction($ident, $value)
+    public function RequestAction(string $ident, mixed $value): void
     {
         if ($this->LocalRequestAction($ident, $value)) {
             return;
@@ -315,20 +315,25 @@ class VeSyncIO extends IPSModule
     protected function SendData($data)
     {
         $this->SendDebug(__FUNCTION__, 'data=' . print_r($data, true), 0);
-        $this->SendDataToChildren(json_encode(['DataID' => '{36130503-6A92-BA52-AB31-6D24AFBAA9ED}', 'Buffer' => $data]));
+        $this->CommonSendDataToChildren(['DataID' => '{36130503-6A92-BA52-AB31-6D24AFBAA9ED}', 'Buffer' => $data]);
     }
 
-    public function ForwardData($data)
+    public function ForwardData(string $data): string
+    {
+        return $this->DataFlowEncodeResult($this->ProcessForwardData($data));
+    }
+
+    private function ProcessForwardData(string $data): string
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
-            return;
+            return '';
         }
 
-        $jdata = @json_decode((string) $data, true);
+        $jdata = $this->DataFlowDecode($data);
         if ($jdata == false) {
             $this->SendDebug(__FUNCTION__, 'invalid data=' . $data, 0);
-            return false;
+            return '';
         }
         $this->SendDebug(__FUNCTION__, 'data=' . print_r($jdata, true), 0);
 
@@ -817,7 +822,7 @@ class VeSyncIO extends IPSModule
         return $jaccess_data;
     }
 
-    private function TestAccount()
+    private function TestAccount(): void
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
@@ -856,7 +861,7 @@ class VeSyncIO extends IPSModule
         $this->PopupMessage($msg);
     }
 
-    private function GetDevices()
+    private function GetDevices(): false|string
     {
         $access_data = $this->GetAccessData();
         if ($access_data == false) {
@@ -958,7 +963,7 @@ class VeSyncIO extends IPSModule
         return json_encode($devices);
     }
 
-    private function GetDeviceDetails($cid)
+    private function GetDeviceDetails($cid): false|string
     {
         $this->SendDebug(__FUNCTION__, 'cid=' . $cid, 0);
         $cache = @json_decode($this->GetBuffer('DeviceListCache'), true);
@@ -984,7 +989,7 @@ class VeSyncIO extends IPSModule
         return false;
     }
 
-    private function CallBypassV2(string $cid, string $configModule, string $payload)
+    private function CallBypassV2(string $cid, string $configModule, string $payload): false|string
     {
         $this->SendDebug(__FUNCTION__, 'cid=' . $cid . ', configModule=' . $configModule . ', payload=' . $payload, 0);
 

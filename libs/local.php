@@ -54,7 +54,7 @@ trait VeSyncLocalLib
         return $class;
     }
 
-    private function ModuleVarProfile(string $ident)
+    private function ModuleVarProfile(string $ident): false|array
     {
         switch ($ident) {
             case 'VeSync.OnOff':
@@ -234,7 +234,7 @@ trait VeSyncLocalLib
         return $def;
     }
 
-    private function ModuleVarProfileNames()
+    private function ModuleVarProfileNames(): array
     {
         return [
             'VeSync.OnOff',
@@ -251,7 +251,7 @@ trait VeSyncLocalLib
         ];
     }
 
-    private function InstallVarProfiles(bool $reInstall = false)
+    private function InstallVarProfiles(bool $reInstall = false): void
     {
         if ($reInstall) {
             $this->SendDebug(__FUNCTION__, 'reInstall=' . $this->bool2str($reInstall), 0);
@@ -274,7 +274,7 @@ trait VeSyncLocalLib
         return $this->VarProfile2Presentation($def, $withAction);
     }
 
-    private function DeviceType2Model($deviceType)
+    private function DeviceType2Model($deviceType): string|false
     {
         $map = [
             'Core200S'   => ['Core200S', 'LAP-C201S-AUSR', 'LAP-C202S-WUSR'],

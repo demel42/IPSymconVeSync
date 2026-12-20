@@ -5,12 +5,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/../libs/common.php';
 require_once __DIR__ . '/../libs/local.php';
 
-class VeSyncConfig extends IPSModule
+class VeSyncConfig extends IPSModuleStrict
 {
     use VeSync\StubsCommonLib;
     use VeSyncLocalLib;
 
-    public function __construct(string $InstanceID)
+    public function __construct(int $InstanceID)
     {
         parent::__construct($InstanceID);
 
@@ -22,7 +22,7 @@ class VeSyncConfig extends IPSModule
         $this->CommonDestruct();
     }
 
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
 
@@ -33,11 +33,14 @@ class VeSyncConfig extends IPSModule
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
         $this->RegisterAttributeString('DataCache', json_encode([]));
-
-        $this->ConnectParent('{0E57FA4B-B212-E8E7-715D-4F5BA30C7817}');
     }
 
-    public function ApplyChanges()
+    public function GetCompatibleParents(): string
+    {
+        return '{"type": "connect", "moduleIDs": ["{0E57FA4B-B212-E8E7-715D-4F5BA30C7817}"]}';
+    }
+
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
@@ -67,7 +70,7 @@ class VeSyncConfig extends IPSModule
         $this->MaintainStatus(IS_ACTIVE);
     }
 
-    private function getConfiguratorValues()
+    private function getConfiguratorValues(): array
     {
         $entries = [];
 
@@ -98,7 +101,7 @@ class VeSyncConfig extends IPSModule
                 'CallerID' => $this->InstanceID,
                 'Function' => 'GetDevices'
             ];
-            $data = $this->SendDataToParent(json_encode($sdata));
+            $data = $this->CommonSendDataToParent($sdata);
             $devices = @json_decode($data, true);
             $this->SendDebug(__FUNCTION__, 'devices=' . print_r($devices, true), 0);
             if (is_array($devices)) {
@@ -272,7 +275,7 @@ class VeSyncConfig extends IPSModule
         return $formActions;
     }
 
-    public function RequestAction($ident, $value)
+    public function RequestAction(string $ident, mixed $value): void
     {
         if ($this->CommonRequestAction($ident, $value)) {
             return;

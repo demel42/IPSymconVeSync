@@ -5,7 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../libs/common.php';
 require_once __DIR__ . '/../libs/local.php';
 
-class VeSyncDevice extends IPSModule
+class VeSyncDevice extends IPSModuleStrict
 {
     use VeSync\StubsCommonLib;
     use VeSyncLocalLib;
@@ -90,7 +90,7 @@ class VeSyncDevice extends IPSModule
         return $options;
     }
 
-    public function __construct(string $InstanceID)
+    public function __construct(int $InstanceID)
     {
         parent::__construct($InstanceID);
 
@@ -102,7 +102,7 @@ class VeSyncDevice extends IPSModule
         $this->CommonDestruct();
     }
 
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
 
@@ -123,14 +123,17 @@ class VeSyncDevice extends IPSModule
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
 
-        $this->ConnectParent('{0E57FA4B-B212-E8E7-715D-4F5BA30C7817}');
-
         $this->RegisterTimer('UpdateStatus', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "UpdateStatus", "");');
 
         $this->RegisterMessage(0, IPS_KERNELMESSAGE);
     }
 
-    public function Migrate($JSONData)
+    public function GetCompatibleParents(): string
+    {
+        return '{"type": "connect", "moduleIDs": ["{0E57FA4B-B212-E8E7-715D-4F5BA30C7817}"]}';
+    }
+
+    public function Migrate(string $JSONData): string
     {
         parent::Migrate($JSONData);
 
@@ -142,7 +145,7 @@ class VeSyncDevice extends IPSModule
         return $changed ? $this->MigrateEncode($data) : '';
     }
 
-    public function MessageSink($timeStamp, $senderID, $message, $data)
+    public function MessageSink(int $timeStamp, int $senderID, int $message, array $data): void
     {
         parent::MessageSink($timeStamp, $senderID, $message, $data);
 
@@ -153,7 +156,7 @@ class VeSyncDevice extends IPSModule
         }
     }
 
-    private function CheckModuleUpdate(array $oldInfo, array $newInfo)
+    private function CheckModuleUpdate(array $oldInfo, array $newInfo): array
     {
         $r = [];
 
@@ -172,7 +175,7 @@ class VeSyncDevice extends IPSModule
         return $r;
     }
 
-    private function CompleteModuleUpdate(array $oldInfo, array $newInfo)
+    private function CompleteModuleUpdate(array $oldInfo, array $newInfo): string
     {
         if ($this->version2num($oldInfo) < $this->version2num('1.3')) {
             if (IPS_VariableProfileExists('VeSync.AQLevel')) {
@@ -209,7 +212,7 @@ class VeSyncDevice extends IPSModule
         return '';
     }
 
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
@@ -429,7 +432,7 @@ class VeSyncDevice extends IPSModule
         return $formActions;
     }
 
-    private function SetUpdateInterval(?int $sec = null)
+    private function SetUpdateInterval(?int $sec = null): void
     {
         if ($sec === null) {
             $sec = $this->ReadPropertyInteger('update_interval');
@@ -437,7 +440,7 @@ class VeSyncDevice extends IPSModule
         $this->MaintainTimer('UpdateStatus', $sec * 1000);
     }
 
-    private function CallBypassV2(string $method, ?array $opts = null)
+    private function CallBypassV2(string $method, ?array $opts = null): false|array
     {
         switch ($method) {
             case 'getPurifierStatus':
@@ -471,7 +474,7 @@ class VeSyncDevice extends IPSModule
             'payload'      => json_encode($payload),
         ];
         $this->SendDebug(__FUNCTION__, 'SendDataToParent(' . print_r($sdata, true) . ')', 0);
-        $data = $this->SendDataToParent(json_encode($sdata));
+        $data = $this->CommonSendDataToParent($sdata);
         $jdata = @json_decode((string) $data, true);
         if (is_array($jdata) == false) {
             $this->SendDebug(__FUNCTION__, 'got no valid data', 0);
@@ -502,7 +505,7 @@ class VeSyncDevice extends IPSModule
         return $jdata;
     }
 
-    private function GetDeviceDetails()
+    private function GetDeviceDetails(): false|array
     {
         $cid = $this->ReadPropertyString('cid');
 
@@ -521,7 +524,7 @@ class VeSyncDevice extends IPSModule
                     'cid'      => $cid,
                 ];
                 $this->SendDebug(__FUNCTION__, 'SendDataToParent(' . print_r($sdata, true) . ')', 0);
-                $data = $this->SendDataToParent(json_encode($sdata));
+                $data = $this->CommonSendDataToParent($sdata);
                 $jdata = @json_decode((string) $data, true);
                 if (is_array($jdata) == false) {
                     $this->SendDebug(__FUNCTION__, 'got no valid data', 0);
@@ -538,7 +541,7 @@ class VeSyncDevice extends IPSModule
         return $jdata;
     }
 
-    private function UpdateStatus()
+    private function UpdateStatus(): void
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
@@ -712,7 +715,7 @@ class VeSyncDevice extends IPSModule
         return $r;
     }
 
-    public function RequestAction($ident, $value)
+    public function RequestAction(string $ident, mixed $value): void
     {
         if ($this->LocalRequestAction($ident, $value)) {
             return;
@@ -763,7 +766,7 @@ class VeSyncDevice extends IPSModule
     }
 
     // bei ausgeschaltetem Gerät werden Einstellungen abgelehnt (Display) bzw. quittiert, aber ignoriert (Betriebsart)
-    private function CheckAction($func, $verbose)
+    private function CheckAction($func, $verbose): bool
     {
         $model = $this->ReadPropertyString('model');
         $options = $this->model2options($model);
@@ -789,7 +792,7 @@ class VeSyncDevice extends IPSModule
 
     // Variablen, die bei ausgeschaltetem Gerät nicht änderbar sind, sperren (wie in der VeSync-App)
     // $mode: Gerät eingeschaltet
-    private function AdjustActions(bool $mode)
+    private function AdjustActions(bool $mode): void
     {
         $model = $this->ReadPropertyString('model');
         $options = $this->model2options($model);
