@@ -3,7 +3,7 @@
 		"de": {
 			"VeSync Device": "VeSync Gerät",
 
-			"__function__": "CheckUpdate",
+			"__function: CheckUpdate__": "",
 			"Adjusting variableprofile 'VeSync.AQLevel'": "Anpassen des Variablenprofils 'VeSync.AQLevel'",
 			"Adjusting variableprofiles 'VeSync.SpeedLevel123', 'VeSync.SpeedLevel1234'": "Anpassen der Variablenprofile 'VeSync.SpeedLevel123', 'VeSync.SpeedLevel1234'",
 			"Adjusting variableprofiles 'VeSync.WorkMode01234', 'VeSync.WorkMode0123', 'VeSync.WorkMode013'":

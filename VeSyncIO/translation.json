@@ -3,7 +3,7 @@
 		"de": {
 			"VeSync I/O": "VeSync I/O",
 
-			"__function__": "CheckConfiguration",
+			"__function: CheckConfiguration__": "",
 			"Username must be specified": "Benutzerkennung muss angegeben sein",
 			"Password must be specified": "Passwort muss angegeben sein",
 
@@ -23,7 +23,7 @@
 			"Test access": "Zugriff testen",
 			"Clear token": "Token löschen",
 
-			"__function__": "TestAccess",
+			"__function: TestAccess__": "",
 			"Invalid login-data at VeSync Cloud": "Ungültige Anmeldedaten zu VeSync Cloud",
 			"Unable to get device list": "Geräteliste kann nicht abgerufen werden",
 			"valid account-data": "gültige Zugangsdaten",

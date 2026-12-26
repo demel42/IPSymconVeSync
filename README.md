@@ -60,7 +60,7 @@ alle Funktionen sind über _RequestAction_ der jew. Variablen ansteuerbar
 | :--------------------- | :------  | :----------- | :----------- |
 | Instanz deaktivieren   | boolean  | false        | Instanz temporär deaktivieren |
 |                        |          |              | |
-| Zugangsdaten           |          |              | Benutzername und Passwort der VeSync-Cloud |
+| Zugangsdaten           |          |              | Benutzername und Passwort der VeSync-Cloud; Passwort verdeckt, mit _einblenden_ lesbar |
 |                        |          |              | |
 | API-Aufrufe sammeln    | boolean  | true         | Daten zu den API-Aufrufen in einem Medienobjekt sammeln _[1]_ |
 
@@ -71,7 +71,8 @@ _[1]_: Panel _Protokollierung und Debug_: hier stehen auch die Schaltflächen zu
 | Bezeichnung    | Beschreibung |
 | :------------- | :----------- |
 | Zugang testen  | Zugang zur VeSync-Cloud testen |
-| Experten-Bereich | Token löschen, Modul-Informationen, Ressourcenverbrauch |
+| Experten-Bereich | Token löschen |
+| Modul-Informationen, Ressourcenverbrauch | Panel _Protokollierung und Debug_ |
 
 Zugangsdaten (Token, Passwort) werden im Debug maskiert ausgegeben. Im Panel „Protokollierung und Debug“ lassen sie sich für eine einstellbare Zeit (in Stunden) unmaskiert anzeigen; ein Neustart setzt das zurück.
 
@@ -82,6 +83,8 @@ Zugangsdaten (Token, Passwort) werden im Debug maskiert ausgegeben. Im Panel „
 | Kategorie   | integer  | 0            | Kategorie im Objektbaum, unter dem die Instanzen angelegt werden _[2]_ |
 
 _[2]_: nur bis IPS-Version 7 vorhanden, danach ist eine Einstellmöglichkeit Bestandteil des Standard-Konfigurators
+
+Im Panel _Protokollierung und Debug_ stehen die Schaltflächen _Modul-Informationen_ und _Ressourcenverbrauch_.
 
 ### VeSyncDevice
 
@@ -107,7 +110,8 @@ Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden 
 | Bezeichnung         | Beschreibung |
 | :------------------ | :----------- |
 | aktualisiere Status | Geräte-Status abfragen |
-| Experten-Bereich    | Variablenprofile erneut einrichten bzw. nicht mehr benutzte löschen, Modul-Informationen, Ressourcenverbrauch |
+| Experten-Bereich    | Variablenprofile erneut einrichten bzw. nicht mehr benutzte löschen |
+| Modul-Informationen, Ressourcenverbrauch | Panel _Protokollierung und Debug_ |
 
 ### Variablenprofile
 

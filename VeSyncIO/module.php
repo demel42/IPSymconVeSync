@@ -185,11 +185,7 @@ class VeSyncIO extends IPSModuleStrict
                     'type'    => 'ValidationTextBox',
                     'caption' => 'User-ID (email)'
                 ],
-                [
-                    'name'    => 'password',
-                    'type'    => 'PasswordTextBox',
-                    'caption' => 'Password'
-                ],
+                $this->GetSecretFormItem('password', 'Password'),
             ],
         ];
 
@@ -227,7 +223,6 @@ class VeSyncIO extends IPSModuleStrict
                     'caption' => 'Clear token',
                     'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "ClearToken", "");',
                 ],
-                $this->GetInformationFormItem(),
             ],
         ];
 
@@ -361,7 +356,7 @@ class VeSyncIO extends IPSModuleStrict
         }
 
         $this->SendDebug(__FUNCTION__, 'ret=' . print_r($ret, true), 0);
-        return $ret;
+        return is_string($ret) ? $ret : '';
     }
 
     private function build_url($url, $params)
@@ -587,9 +582,6 @@ class VeSyncIO extends IPSModuleStrict
         $cerror = $cerrno ? curl_error($ch) : '';
         $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $curl_info = curl_getinfo($ch);
-        if (IPS_GetKernelVersion() < 8.5) {
-            curl_close($ch);
-        }
 
         $duration = round(microtime(true) - $time_start, 2);
         $this->SendDebug(__FUNCTION__, ' => errno=' . $cerrno . ', httpcode=' . $httpcode . ', duration=' . $duration . 's', 0);

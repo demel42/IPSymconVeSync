@@ -412,7 +412,6 @@ class VeSyncDevice extends IPSModuleStrict
             'expanded' => false,
             'items'    => [
                 $this->GetInstallVarProfilesFormItem(),
-                $this->GetInformationFormItem(),
             ],
         ];
 
