@@ -1,5 +1,12 @@
 # Versions-Historie
 
+- 2.0.2 @ 01.01.2027 13:36
+  - update submodule CommonStubs
+    - Konstanten `OBJECTID_INVALID`/`OBJECTID_MIN`/`OBJECTID_MAX`, Stand der Umstellung in `Migrate()`
+    - Übersetzung: Schaltfläche „Update abschließen“
+    - nur noch IPSModuleStrict
+    - Fix: Maskierung in Debug-Ausgaben
+
 - 2.0.1 @ 26.12.2026 15:49
   - Fix: Abbruch im IO („Return value must be of type string“), wenn eine Abfrage der Cloud scheiterte
   - Neu: Passwort im Formular verdeckt, mit _einblenden_ lesbar
